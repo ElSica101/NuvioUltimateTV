@@ -409,6 +409,10 @@ private fun ModernCatalogRowItem(
 
     ModernCarouselCard(
         item = item,
+                rankingNumber = if (
+            rowKey == "daily_trending_movies" ||
+            rowKey == "daily_trending_tv"
+        ) itemIndex + 1 else null,
         useLandscapeOverlayTreatment = useLandscapePosters,
         alwaysShowLandscapeClearlogo = alwaysShowLandscapeClearlogo,
         showLabels = showLabels,
@@ -1090,6 +1094,7 @@ internal fun ModernRowSection(
 @Composable
 private fun ModernCarouselCard(
     item: ModernCarouselItem,
+    rankingNumber: Int? = null,
     useLandscapeOverlayTreatment: Boolean,
     alwaysShowLandscapeClearlogo: Boolean = false,
     showLabels: Boolean,
@@ -1463,7 +1468,40 @@ private fun ModernCarouselCard(
             } else {
                 MonochromePosterPlaceholder(modifier = mediaLayerModifier)
             }
+            // Daily Trending Ranking Number
+            if (rankingNumber != null && !isPlaceholderItem) {
+                val rankingText = "%02d".format(rankingNumber)
+                val rankingStyle = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 100.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-8).sp
+                )
 
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(1f)
+                ) {
+                    Text(
+                        text = rankingText,
+                        style = rankingStyle.copy(
+                            drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+                        ),
+                        color = Color(0xFF858585),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 4.dp, bottom = 0.dp)
+                    )
+                    Text(
+                        text = rankingText,
+                        style = rankingStyle,
+                        color = Color(0xFF202329),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 4.dp, bottom = 0.dp)
+                    )
+                }
+            }
             // GIF overlay: renders on top of image or emoji, visible only once loaded
             if (!focusGifUrl.isNullOrBlank()) {
                 val gifModel = remember(context, focusGifUrl, requestWidthPx, requestHeightPx) {
