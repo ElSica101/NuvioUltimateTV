@@ -461,6 +461,7 @@ class HomeViewModel @Inject constructor(
             loadCustomCatalogTitles()
             observeLibraryState()
             observeTmdbSettings()
+            loadDailyTrending()
             observeMdbListSettings()
             observeBlurUnwatchedEpisodes()
             observeProgressSourceChanges()
@@ -831,6 +832,24 @@ class HomeViewModel @Inject constructor(
 
     private fun observeTmdbSettings() = observeTmdbSettingsPipeline()
 
+    private fun loadDailyTrending() {
+    viewModelScope.launch {
+        val movies = tmdbMetadataService.fetchDailyTrendingMovies(
+            language = "es-ES"
+        )
+
+        val tv = tmdbMetadataService.fetchDailyTrendingTv(
+            language = "es-ES"
+        )
+
+        _uiState.update { state ->
+            state.copy(
+                dailyTrendingMovies = movies,
+                dailyTrendingTv = tv
+            )
+        }
+    }
+}
     private fun observeMdbListSettings() {
         viewModelScope.launch {
             mdbListSettingsDataStore.settings
