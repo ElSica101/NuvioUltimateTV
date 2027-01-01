@@ -66,7 +66,7 @@ class TmdbMetadataService(
     private val entityHeaderCache = ConcurrentHashMap<String, TmdbEntityHeader>()
     private val entityRailCache = ConcurrentHashMap<String, List<MetaPreview>>()
     private val entityBrowseCache = ConcurrentHashMap<String, TmdbEntityBrowseData>()
-
+    private val dailyTrendingCache = ConcurrentHashMap<String, List<MetaPreview>>()
     /** The original title from an enrichment that is already in memory; TMDB is not asked. */
     fun cachedOriginalTitle(tmdbId: String, contentType: ContentType): String? {
         val prefix = "$tmdbId:${contentType.name}:"
@@ -1119,7 +1119,102 @@ class TmdbMetadataService(
         }
         return result
     }
+    suspend fun fetchDailyTrendingMovies(
+    language: String = "es-ES"
+): List<MetaPreview> = fetchDailyTrending(
+    mediaType = TmdbEntityMediaType.MOVIE,
+    language = language
+)
 
+suspend fun fetchDailyTrendingTv(
+    language: String = "es-ES"
+): List<MetaPreview> = fetchDailyTrending(
+    mediaType = TmdbEntityMediaType.TV,
+    language = language
+)
+
+private suspend fun fetchDailyTrending(
+    mediaType: TmdbEntityMediaType,
+    language: String
+): List<MetaPreview> = withContext(ioDispatcher) {
+    val normalizedLanguage = normalizeTmdbLanguage(language)
+    val today = LocalDate.now().toString()
+    val cacheKey = "$today:${mediaType.value}:$normalizedLanguage"
+
+    dailyTrendingCache[cacheKey]?.let {
+        return@withContext it
+    }
+
+    try {
+        val response = when (mediaType) {
+            TmdbEntityMediaType.MOVIE ->
+                tmdbApi.getDailyTrendingMovies(
+                    apiKey = TMDB_API_KEY,
+                    language = normalizedLanguage
+                ).body()
+
+            TmdbEntityMediaType.TV ->
+                tmdbApi.getDailyTrendingTv(
+                    apiKey = TMDB_API_KEY,
+                    language = normalizedLanguage
+                ).body()
+        }
+
+        val results = response?.results.orEmpty()
+            .filter { it.id > 0 }
+
+        val isCjkLanguage = normalizedLanguage.startsWith("ja") ||
+            normalizedLanguage.startsWith("ko") ||
+            normalizedLanguage.startsWith("zh")
+
+        val englishTitlesById = if (
+            !normalizedLanguage.startsWith("en") &&
+            !isCjkLanguage &&
+            discoverResultsContainCjkTitles(results)
+        ) {
+            val englishResponse = when (mediaType) {
+                TmdbEntityMediaType.MOVIE ->
+                    tmdbApi.getDailyTrendingMovies(
+                        apiKey = TMDB_API_KEY,
+                        language = "en-US"
+                    ).body()
+
+                TmdbEntityMediaType.TV ->
+                    tmdbApi.getDailyTrendingTv(
+                        apiKey = TMDB_API_KEY,
+                        language = "en-US"
+                    ).body()
+            }
+
+            englishDiscoverTitlesById(
+                englishResponse?.results.orEmpty()
+            )
+        } else {
+            emptyMap()
+        }
+
+        val items = results.mapNotNull { result ->
+            mapEntityDiscoverResult(
+                result = result,
+                mediaType = mediaType,
+                preferredLanguage = normalizedLanguage,
+                englishTitlesById = englishTitlesById
+            )
+        }.take(20)
+
+        dailyTrendingCache[cacheKey] = items
+        items
+
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(
+            TAG,
+            "Failed to fetch daily trending ${mediaType.value}: ${e.message}"
+        )
+        emptyList()
+    }
+}
     private fun mapEntityDiscoverResult(
         result: TmdbDiscoverResult,
         mediaType: TmdbEntityMediaType,
