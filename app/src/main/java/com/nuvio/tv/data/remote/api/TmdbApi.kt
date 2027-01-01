@@ -159,7 +159,20 @@ interface TmdbApi {
         @Path("network_id") networkId: Int,
         @Query("api_key") apiKey: String
     ): Response<TmdbNetworkDetailsResponse>
+    @GET("trending/movie/day")
+    suspend fun getDailyTrendingMovies(
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String? = null
+    ): Response<TmdbDiscoverResponse>
 
+    @GET("trending/tv/day")
+    suspend fun getDailyTrendingTv(
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String? = null
+    ): Response<TmdbDiscoverResponse>
+
+    @GET("discover/movie")
+    suspend fun discoverMovies(
     @GET("discover/movie")
     suspend fun discoverMovies(
         @Query("api_key") apiKey: String,
