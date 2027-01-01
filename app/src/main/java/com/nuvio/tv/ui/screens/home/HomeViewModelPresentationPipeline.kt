@@ -363,6 +363,8 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                             catalogRows = state.catalogRows,
                             continueWatchingItems = overlay.continueWatchingItems,
                             upcomingItems = overlay.upcomingItems,
+                            dailyTrendingMovies = state.dailyTrendingMovies,
+                            dailyTrendingTv = state.dailyTrendingTv,
                             useLandscapePosters = state.modernLandscapePostersEnabled,
                             showCatalogTypeSuffix = state.catalogTypeSuffixEnabled,
                             showFullReleaseDate = state.showFullReleaseDate,
@@ -379,6 +381,8 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                             old.homeRows === new.homeRows
                                 && old.continueWatchingItems == new.continueWatchingItems
                                 && old.upcomingItems == new.upcomingItems
+                                && old.dailyTrendingMovies == new.dailyTrendingMovies
+                                && old.dailyTrendingTv == new.dailyTrendingTv
                                 && old.useLandscapePosters == new.useLandscapePosters
                                 && old.showCatalogTypeSuffix == new.showCatalogTypeSuffix
                                 && old.showFullReleaseDate == new.showFullReleaseDate
