@@ -50,6 +50,106 @@ internal fun buildModernHomePresentation(
         val activeCollectionKeys = LinkedHashSet<String>()
         val catalogRowLimit = maxCatalogRows?.coerceAtLeast(0)
         var renderedCatalogRows = 0
+                // Daily TMDB Trending Movies
+        if (input.dailyTrendingMovies.isNotEmpty()) {
+            add(
+                HeroCarouselRow(
+                    key = "daily_trending_movies",
+                    title = "Top 20 Películas Hoy",
+                    globalRowIndex = -1,
+                    items = input.dailyTrendingMovies.mapIndexed { index, item ->
+                        val apiType = item.apiType
+                        val imageUrl = if (input.useLandscapePosters) {
+                            item.landscapePoster ?: item.backdropUrl ?: item.poster
+                        } else {
+                            item.poster ?: item.backdropUrl
+                        }
+
+                        ModernCarouselItem(
+                            key = "daily_trending_movie_${item.id}",
+                            title = item.name,
+                            subtitle = item.releaseInfo,
+                            imageUrl = imageUrl,
+                            heroPreview = HeroPreview(
+                                title = item.name,
+                                logo = item.logo,
+                                description = item.description,
+                                contentTypeText = strTypeMovie,
+                                yearText = item.releaseInfo,
+                                imdbText = item.imdbRating?.let {
+                                    String.format("%.1f", it)
+                                },
+                                genres = item.genres.take(3).asStable(),
+                                poster = item.poster,
+                                backdrop = item.backdropUrl,
+                                imageUrl = imageUrl
+                            ),
+                            payload = ModernPayload.Catalog(
+                                focusKey = "daily_trending_movie_${item.id}",
+                                itemId = item.id,
+                                itemType = apiType,
+                                addonBaseUrl = "",
+                                trailerTitle = item.name,
+                                trailerReleaseInfo = item.releaseInfo,
+                                trailerApiType = apiType
+                            ),
+                            metaPreview = item
+                        )
+                    }.asStable()
+                )
+            )
+        }
+
+        // Daily TMDB Trending TV
+        if (input.dailyTrendingTv.isNotEmpty()) {
+            add(
+                HeroCarouselRow(
+                    key = "daily_trending_tv",
+                    title = "Top 20 Series Hoy",
+                    globalRowIndex = -1,
+                    items = input.dailyTrendingTv.mapIndexed { index, item ->
+                        val apiType = item.apiType
+                        val imageUrl = if (input.useLandscapePosters) {
+                            item.landscapePoster ?: item.backdropUrl ?: item.poster
+                        } else {
+                            item.poster ?: item.backdropUrl
+                        }
+
+                        ModernCarouselItem(
+                            key = "daily_trending_tv_${item.id}",
+                            title = item.name,
+                            subtitle = item.releaseInfo,
+                            imageUrl = imageUrl,
+                            heroPreview = HeroPreview(
+                                title = item.name,
+                                logo = item.logo,
+                                description = item.description,
+                                contentTypeText = strTypeSeries,
+                                isSeries = true,
+                                yearText = item.releaseInfo,
+                                imdbText = item.imdbRating?.let {
+                                    String.format("%.1f", it)
+                                },
+                                genres = item.genres.take(3).asStable(),
+                                poster = item.poster,
+                                backdrop = item.backdropUrl,
+                                imageUrl = imageUrl
+                            ),
+                            payload = ModernPayload.Catalog(
+                                focusKey = "daily_trending_tv_${item.id}",
+                                itemId = item.id,
+                                itemType = apiType,
+                                addonBaseUrl = "",
+                                trailerTitle = item.name,
+                                trailerReleaseInfo = item.releaseInfo,
+                                trailerApiType = apiType
+                            ),
+                            metaPreview = item
+                        )
+                    }.asStable()
+                )
+            )
+        }
 
         if (input.continueWatchingItems.isNotEmpty()) {
             val reuseContinueWatchingRow =
